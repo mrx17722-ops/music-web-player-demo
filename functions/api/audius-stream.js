@@ -1,15 +1,22 @@
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
-  const id = (url.searchParams.get('id') || '').trim();
+  const audiusId = (url.searchParams.get('id') || '').trim();
+  const jamendoId = (url.searchParams.get('jamendo') || '').trim();
 
-  if (!/^[A-Za-z0-9]{2,24}$/.test(id)) {
+  let upstreamUrl = null;
+  if (audiusId && /^[A-Za-z0-9]{2,24}$/.test(audiusId)) {
+    upstreamUrl =
+      'https://discoveryprovider.audius.co/v1/tracks/' +
+      encodeURIComponent(audiusId) +
+      '/stream?app_name=web_player';
+  } else if (jamendoId && /^\d{1,12}$/.test(jamendoId)) {
+    upstreamUrl =
+      'https://prod-1.storage.jamendo.com/?trackid=' +
+      encodeURIComponent(jamendoId) +
+      '&format=mp32';
+  } else {
     return new Response('Invalid track id', { status: 400 });
   }
-
-  const upstreamUrl =
-    'https://discoveryprovider.audius.co/v1/tracks/' +
-    encodeURIComponent(id) +
-    '/stream?app_name=web_player_demo';
 
   const upstream = await fetch(upstreamUrl, { redirect: 'follow' });
   if (!upstream.ok) {
