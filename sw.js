@@ -1,4 +1,4 @@
-const CACHE_NAME = 'web-player-shell-v2';
+const CACHE_NAME = 'web-player-shell-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -33,7 +33,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Не перехватываем аудио, Range-запросы и внешние API-вызовы
   if (
     event.request.method !== 'GET' ||
     url.origin !== self.location.origin ||

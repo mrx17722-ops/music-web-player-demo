@@ -70,7 +70,7 @@ body {
   max-width: 440px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
 }
 
 /* Шапка */
@@ -89,7 +89,7 @@ body {
   box-shadow: var(--shadow-sm);
   padding: 6px 12px;
   font-family: var(--font-display);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 900;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -127,8 +127,8 @@ body {
 }
 
 .cover-frame {
-  width: 136px;
-  height: 136px;
+  width: 132px;
+  height: 132px;
   background: var(--bg-surface);
   border: var(--border-width) solid var(--border-color);
   box-shadow: var(--shadow-md);
@@ -166,7 +166,7 @@ body {
 .track-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.28rem;
+  font-size: 1.24rem;
   font-weight: 900;
   line-height: 1.15;
   text-transform: uppercase;
@@ -175,7 +175,7 @@ body {
 
 .track-artist {
   margin: 4px 0 0;
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 600;
   color: var(--text-muted);
   overflow: hidden;
@@ -239,7 +239,7 @@ body {
 }
 
 .source-pill.is-offline {
-  background: var(--bg-accent-highlight);
+  background: #B8FF66;
 }
 
 /* Полоса прогресса */
@@ -265,6 +265,11 @@ body {
   outline: none;
   cursor: pointer;
   touch-action: none;
+}
+
+.progress-slider:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .progress-slider::-webkit-slider-thumb {
@@ -329,6 +334,8 @@ body {
 .fav-icon-btn:focus-visible,
 .tab-btn:focus-visible,
 .search-btn:focus-visible,
+.toolbar-btn:focus-visible,
+.chip-btn:focus-visible,
 .playlist-play-btn:focus-visible,
 .playlist-fav-btn:focus-visible {
   outline: 3px solid var(--bg-accent-primary);
@@ -364,7 +371,7 @@ body {
   min-height: 46px;
   padding: 8px 12px;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 600;
   color: var(--text-main);
   background: var(--bg-surface);
@@ -403,19 +410,47 @@ body {
   box-shadow: 1px 1px 0 var(--border-color);
 }
 
-/* Вкладки */
+/* Вкладки (4 раздела) */
 .tabs-bar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
 }
 
 .tab-btn {
   appearance: none;
   min-height: 40px;
-  padding: 6px 6px;
+  padding: 6px 4px;
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-btn.is-active {
+  background: var(--bg-accent-highlight);
+}
+
+/* Кнопка добавления локальных MP3 */
+.toolbar-panel {
+  display: flex;
+}
+
+.toolbar-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 0.84rem;
   font-weight: 800;
   text-transform: uppercase;
   background: var(--bg-surface);
@@ -425,8 +460,38 @@ body {
   cursor: pointer;
 }
 
-.tab-btn.is-active {
-  background: var(--bg-accent-highlight);
+.toolbar-btn:hover {
+  background: var(--bg-surface-hover);
+}
+
+.toolbar-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--border-color);
+}
+
+/* Жанровые чипы для радио */
+.chips-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-btn {
+  appearance: none;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 2px solid var(--border-color);
+  box-shadow: 2px 2px 0 var(--border-color);
+  cursor: pointer;
+}
+
+.chip-btn.is-active {
+  background: var(--bg-accent-primary);
 }
 
 /* Плейлист */
@@ -486,7 +551,7 @@ body {
 
 .track-num {
   font-weight: 900;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   flex-shrink: 0;
 }
 
@@ -497,7 +562,7 @@ body {
 
 .track-row-title {
   display: block;
-  font-size: 0.94rem;
+  font-size: 0.93rem;
   font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -509,7 +574,7 @@ body {
   align-items: center;
   gap: 6px;
   margin-top: 2px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -523,7 +588,7 @@ body {
 .cache-badge {
   display: inline-block;
   padding: 1px 5px;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 800;
   text-transform: uppercase;
   border: 1.5px solid var(--border-color);
@@ -538,6 +603,10 @@ body {
 
 .cache-badge.is-loading {
   background: #FFD84D;
+}
+
+.cache-badge.is-live {
+  background: #FF5400;
 }
 
 .eq-bars {
@@ -585,20 +654,6 @@ body {
   fill: #111111;
 }
 
-/* Наклонный стикер-подсказка */
-.test-hint {
-  margin: 4px 2px 0;
-  padding: 10px 14px;
-  background: var(--bg-accent-primary);
-  color: var(--text-on-primary);
-  border: var(--border-width) solid var(--border-color);
-  box-shadow: var(--shadow-md);
-  font-size: 0.85rem;
-  font-weight: 800;
-  text-align: center;
-  transform: rotate(-1.2deg);
-}
-
 /* Планшеты и компьютеры */
 @media (min-width: 720px) {
   .app-shell {
@@ -606,11 +661,11 @@ body {
   }
 
   .cover-frame {
-    width: 152px;
-    height: 152px;
+    width: 148px;
+    height: 148px;
   }
 
   .track-title {
-    font-size: 1.42rem;
+    font-size: 1.38rem;
   }
 }

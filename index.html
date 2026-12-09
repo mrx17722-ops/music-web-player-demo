@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Веб-плеер • Демо</title>
-  <meta name="description" content="Музыкальный веб-плеер с поиском треков, избранным офлайн и проверкой фонового воспроизведения." />
+  <title>Музыкальный веб-плеер</title>
+  <meta name="description" content="Музыкальный веб-плеер с поиском по открытым каталогам, онлайн-радио, избранным офлайн и загрузкой своих треков." />
   <meta name="theme-color" content="#FAF8F0" />
 
   <!-- PWA и режим веб-приложения на iOS -->
@@ -22,7 +22,7 @@
   <main class="app-shell">
     <!-- Верхний бейдж -->
     <header class="top-header">
-      <div class="brand-tag">ВЕБ-ПЛЕЕР • ДЕМО</div>
+      <div class="brand-tag">ВЕБ-ПЛЕЕР</div>
       <span class="status-badge" id="playback-status" aria-live="polite">Остановлено</span>
     </header>
 
@@ -33,12 +33,9 @@
           <img id="cover-image" class="cover-image hidden" alt="Обложка трека" />
           <svg id="cover-svg" class="cover-svg" viewBox="0 0 160 160" aria-hidden="true">
             <rect width="160" height="160" fill="#FF5400" />
-            <!-- Молния -->
             <polygon points="94,4 42,84 76,84 56,156 124,68 88,68" fill="#F4FF1A" stroke="#111111" stroke-width="5" stroke-linejoin="round" />
-            <!-- Звёздочки -->
             <polygon points="24,22 28,32 39,32 30,39 33,50 24,43 15,50 18,39 9,32 20,32" fill="#111111" />
             <polygon points="134,112 138,122 149,122 140,129 143,140 134,133 125,140 128,129 119,122 130,122" fill="#F4FF1A" stroke="#111111" stroke-width="3.5" stroke-linejoin="round" />
-            <!-- Электрогитара -->
             <g transform="translate(80 82) rotate(-38)">
               <rect x="-5" y="-56" width="10" height="62" fill="#FAF8F0" stroke="#111111" stroke-width="4" />
               <polygon points="-10,-68 10,-68 7,-52 -7,-52" fill="#111111" />
@@ -66,7 +63,7 @@
 
         <div class="meta-subrow">
           <span class="track-counter" id="track-counter">Трек 1 из 3</span>
-          <span class="source-pill" id="track-source-pill">Демо</span>
+          <span class="source-pill" id="track-source-pill">Коллекция</span>
         </div>
 
         <!-- Полоса прогресса -->
@@ -115,42 +112,56 @@
       </div>
     </section>
 
-    <!-- Поиск треков (Audius) -->
-    <form class="search-bar" id="search-form" role="search" aria-label="Поиск треков">
-      <label for="search-input" class="sr-only">Поиск музыки</label>
+    <!-- Поиск треков и радио -->
+    <form class="search-bar" id="search-form" role="search" aria-label="Поиск музыки">
+      <label for="search-input" class="sr-only">Поиск треков и радио</label>
       <input
         type="search"
         id="search-input"
         class="search-input"
-        placeholder="Поиск треков в каталоге Audius…"
+        placeholder="Поиск треков, жанров, артистов…"
         autocomplete="off"
       />
       <button type="submit" id="search-btn" class="search-btn">Найти</button>
     </form>
 
-    <!-- Вкладки списков -->
-    <nav class="tabs-bar" role="tablist" aria-label="Разделы плейлиста">
-      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="demo" id="tab-demo">
-        Демо (3)
+    <!-- Вкладки разделов -->
+    <nav class="tabs-bar" role="tablist" aria-label="Разделы плеера">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="library" id="tab-library">
+        Моя (3)
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="search" id="tab-search">
         Поиск
       </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="radio" id="tab-radio">
+        Радио
+      </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="favorites" id="tab-favorites">
-        Избранное (0)
+        ♥ (0)
       </button>
     </nav>
+
+    <!-- Панель загрузки своих MP3 (вкладка «Моя») -->
+    <div class="toolbar-panel" id="library-toolbar">
+      <input type="file" id="local-file-input" class="hidden" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple />
+      <button type="button" id="add-local-btn" class="toolbar-btn">+ Добавить MP3 с устройства</button>
+    </div>
+
+    <!-- Быстрые жанры для радио (вкладка «Радио») -->
+    <div class="chips-bar hidden" id="radio-chips" aria-label="Жанры радио">
+      <button type="button" class="chip-btn is-active" data-radio-tag="rock">Рок</button>
+      <button type="button" class="chip-btn" data-radio-tag="russian">Русское</button>
+      <button type="button" class="chip-btn" data-radio-tag="pop">Поп</button>
+      <button type="button" class="chip-btn" data-radio-tag="lofi">Лоуфай</button>
+      <button type="button" class="chip-btn" data-radio-tag="jazz">Джаз</button>
+      <button type="button" class="chip-btn" data-radio-tag="electronic">Электроника</button>
+    </div>
 
     <!-- Список треков -->
     <section class="playlist-section" aria-label="Список треков">
       <p class="list-message hidden" id="list-message" aria-live="polite"></p>
       <ol class="playlist" id="playlist"></ol>
     </section>
-
-    <!-- Наклонный стикер-подсказка -->
-    <aside class="test-hint" aria-label="Подсказка для проверки">
-      Тест: к концу трека → блокировка экрана
-    </aside>
 
     <!-- Единственный HTML-элемент audio -->
     <audio id="audio-player" preload="auto" playsinline></audio>
