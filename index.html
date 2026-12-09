@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Музыкальный веб-плеер — демо</title>
+  <meta name="description" content="Компактный музыкальный веб-плеер для проверки фонового воспроизведения и автоперехода треков." />
+  <meta name="theme-color" content="#0f111a" />
+
+  <!-- PWA и режим веб-приложения на iOS -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Веб-плеер" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <section class="player-card" aria-label="Музыкальный плеер">
+      <header class="player-header">
+        <div class="brand-row">
+          <span class="brand-badge">Демо</span>
+          <span class="status-pill" id="playback-status" aria-live="polite">Остановлено</span>
+        </div>
+        <h1 class="app-title">Музыкальный веб-плеер</h1>
+      </header>
+
+      <!-- Текущий трек -->
+      <div class="now-playing" aria-live="polite">
+        <div class="cover-art" id="cover-art" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div class="track-meta">
+          <p class="track-counter" id="track-counter">Трек 1 из 3</p>
+          <h2 class="track-title" id="current-title">Прыгну со скалы</h2>
+          <p class="track-artist" id="current-artist">Король и Шут</p>
+        </div>
+      </div>
+
+      <!-- Полоса прогресса -->
+      <div class="progress-section">
+        <label for="progress-slider" class="sr-only">Полоса прогресса воспроизведения</label>
+        <input
+          type="range"
+          id="progress-slider"
+          class="progress-slider"
+          min="0"
+          max="100"
+          value="0"
+          step="0.1"
+          aria-label="Перемотка трека"
+        />
+        <div class="time-row">
+          <span id="current-time">0:00</span>
+          <span id="total-time">0:00</span>
+        </div>
+      </div>
+
+      <!-- Управление -->
+      <div class="controls" role="group" aria-label="Управление воспроизведением">
+        <button type="button" id="prev-btn" class="ctrl-btn ctrl-secondary" aria-label="Предыдущий трек" title="Предыдущий">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 6h2v12H6V6zm3.5 6 8.5 6V6l-8.5 6z" />
+          </svg>
+          <span>Предыдущий</span>
+        </button>
+
+        <button type="button" id="play-pause-btn" class="ctrl-btn ctrl-primary" aria-label="Воспроизвести" title="Воспроизвести">
+          <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7-11-7z" />
+          </svg>
+          <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" />
+          </svg>
+          <span id="play-pause-label">Воспроизвести</span>
+        </button>
+
+        <button type="button" id="next-btn" class="ctrl-btn ctrl-secondary" aria-label="Следующий трек" title="Следующий">
+          <span>Следующий</span>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Мини-плейлист -->
+      <section class="playlist-section" aria-label="Плейлист">
+        <h3 class="section-heading">Плейлист</h3>
+        <ol class="playlist" id="playlist"></ol>
+      </section>
+
+      <!-- Короткая подсказка для теста -->
+      <aside class="test-hint" aria-label="Подсказка для проверки">
+        <strong>Проверка при заблокированном экране:</strong>
+        перемотайте первый трек почти до конца, заблокируйте экран и проверьте, заиграл ли второй.
+      </aside>
+    </section>
+
+    <!-- Единственный HTML-элемент audio -->
+    <audio id="audio-player" preload="auto" playsinline></audio>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
