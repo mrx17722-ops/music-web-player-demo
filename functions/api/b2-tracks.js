@@ -1,6 +1,11 @@
 const AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|flac|aac)$/i;
+let cachedAuth = null;
+const AUTH_TTL_MS = 12 * 60 * 60 * 1000;
 
-async function authorizeB2(env) {
+async function authorizeB2(env, forceRefresh) {
+  if (!forceRefresh && cachedAuth && Date.now() < cachedAuth.expiresAt) {
+    return cachedAuth.data;
+  }
   const creds = btoa(`${env.B2_KEY_ID}:${env.B2_APP_KEY}`);
   const res = await fetch('https://api.backblazeb2.com/b2api/v2/b2_authorize_account', {
     headers: { Authorization: `Basic ${creds}` },
@@ -8,7 +13,9 @@ async function authorizeB2(env) {
   if (!res.ok) {
     throw new Error('B2 auth failed: ' + res.status);
   }
-  return res.json();
+  const data = await res.json();
+  cachedAuth = { data, expiresAt: Date.now() + AUTH_TTL_MS };
+  return data;
 }
 
 function parseTrackName(fileName) {
@@ -37,18 +44,25 @@ export async function onRequestGet(context) {
   }
 
   try {
-    const auth = await authorizeB2(env);
-    const listRes = await fetch(`${auth.apiUrl}/b2api/v2/b2_list_file_names`, {
-      method: 'POST',
-      headers: {
-        Authorization: auth.authorizationToken,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        bucketId: env.B2_BUCKET_ID,
-        maxFileCount: 1000,
-      }),
-    });
+    let auth = await authorizeB2(env, false);
+    const fetchList = (a) =>
+      fetch(`${a.apiUrl}/b2api/v2/b2_list_file_names`, {
+        method: 'POST',
+        headers: {
+          Authorization: a.authorizationToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          bucketId: env.B2_BUCKET_ID,
+          maxFileCount: 1000,
+        }),
+      });
+
+    let listRes = await fetchList(auth);
+    if (listRes.status === 401) {
+      auth = await authorizeB2(env, true);
+      listRes = await fetchList(auth);
+    }
 
     if (!listRes.ok) {
       return Response.json(
