@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Музыкальный веб-плеер</title>
-  <meta name="description" content="Музыкальный веб-плеер с поиском по открытым каталогам, онлайн-радио, избранным офлайн и загрузкой своих треков." />
+  <meta name="description" content="Музыкальный веб-плеер с облачной папкой Backblaze B2, поиском, онлайн-радио и офлайн-избранным." />
   <meta name="theme-color" content="#FAF8F0" />
 
   <!-- PWA и режим веб-приложения на iOS -->
@@ -20,10 +20,15 @@
 </head>
 <body>
   <main class="app-shell">
-    <!-- Верхний бейдж -->
+    <!-- Верхняя шапка с небольшим меню -->
     <header class="top-header">
       <div class="brand-tag">ВЕБ-ПЛЕЕР</div>
-      <span class="status-badge" id="playback-status" aria-live="polite">Остановлено</span>
+      <div class="header-right">
+        <span class="status-badge" id="playback-status" aria-live="polite">Остановлено</span>
+        <nav class="top-menu" aria-label="Меню">
+          <button type="button" id="admin-menu-btn" class="menu-btn" aria-haspopup="dialog">Admin</button>
+        </nav>
+      </div>
     </header>
 
     <!-- Главная карточка плеера -->
@@ -109,6 +114,29 @@
             </svg>
           </button>
         </div>
+
+        <!-- Режим воспроизведения: Подряд / Вразброс -->
+        <div class="order-bar" role="group" aria-label="Порядок воспроизведения">
+          <button type="button" id="order-seq-btn" class="order-btn is-active" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="14" y2="18"></line>
+              <polyline points="17 15 20 18 17 21"></polyline>
+            </svg>
+            <span>Подряд</span>
+          </button>
+          <button type="button" id="order-shuffle-btn" class="order-btn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 3 21 3 21 8"></polyline>
+              <line x1="4" y1="20" x2="21" y2="3"></line>
+              <polyline points="21 16 21 21 16 21"></polyline>
+              <line x1="15" y1="15" x2="21" y2="21"></line>
+              <line x1="4" y1="4" x2="9" y2="9"></line>
+            </svg>
+            <span>Вразброс</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -141,9 +169,9 @@
       </button>
     </nav>
 
-    <!-- Панель загрузки своих MP3 (вкладка «Моя») -->
+    <!-- Панель загрузки своих MP3 на устройство (вкладка «Моя») -->
     <div class="toolbar-panel" id="library-toolbar">
-      <input type="file" id="local-file-input" class="hidden" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple />
+      <input type="file" id="local-file-input" class="hidden" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple />
       <button type="button" id="add-local-btn" class="toolbar-btn">+ Добавить MP3 с устройства</button>
     </div>
 
@@ -166,6 +194,52 @@
     <!-- Единственный HTML-элемент audio -->
     <audio id="audio-player" preload="auto" playsinline></audio>
   </main>
+
+  <!-- Модальное окно Admin -->
+  <div class="modal-backdrop hidden" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="admin-modal-title">ADMIN • ПАПКА ПЕСЕН</h2>
+        <button type="button" id="admin-close-btn" class="modal-close-btn" aria-label="Закрыть">✕</button>
+      </div>
+
+      <!-- Форма входа -->
+      <form id="admin-login-form" class="admin-login-form">
+        <label for="admin-password-input" class="field-label">Пароль доступа</label>
+        <input
+          type="password"
+          id="admin-password-input"
+          class="modal-input"
+          placeholder="Введите пароль…"
+          autocomplete="current-password"
+          required
+        />
+        <p class="form-error hidden" id="admin-login-error" aria-live="polite"></p>
+        <button type="submit" id="admin-login-submit" class="modal-primary-btn">Войти</button>
+      </form>
+
+      <!-- Панель управления облачной папкой Backblaze B2 (показывается только после входа) -->
+      <div id="admin-folder-panel" class="admin-folder-panel hidden">
+        <div class="admin-status-box" id="admin-b2-status">Проверяем подключение Backblaze B2…</div>
+
+        <div class="admin-actions">
+          <input type="file" id="b2-upload-input" class="hidden" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" multiple />
+          <button type="button" id="b2-upload-btn" class="modal-primary-btn">+ Загрузить песни в папку (B2)</button>
+          <div class="admin-actions-row">
+            <button type="button" id="b2-refresh-btn" class="modal-secondary-btn">Обновить список</button>
+            <button type="button" id="admin-logout-btn" class="modal-secondary-btn">Выйти</button>
+          </div>
+        </div>
+
+        <p class="admin-upload-status hidden" id="b2-upload-status" aria-live="polite"></p>
+
+        <div class="admin-files-wrap">
+          <p class="field-label" id="admin-files-heading">Файлы в папке (0)</p>
+          <ul class="admin-files-list" id="admin-files-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

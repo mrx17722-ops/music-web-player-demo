@@ -73,13 +73,19 @@ body {
   gap: 13px;
 }
 
-/* Шапка */
+/* Шапка и верхнее меню */
 .top-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .brand-tag {
@@ -98,15 +104,47 @@ body {
 .status-badge {
   background: var(--bg-surface);
   border: 2px solid var(--border-color);
-  padding: 4px 10px;
-  font-size: 0.78rem;
-  font-weight: 700;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 .status-badge.is-playing {
   background: var(--bg-accent-highlight);
+}
+
+.top-menu {
+  display: flex;
+  align-items: center;
+}
+
+.menu-btn {
+  appearance: none;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  padding: 5px 11px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.menu-btn:hover {
+  background: var(--bg-surface-hover);
+}
+
+.menu-btn.is-authed {
+  background: #B8FF66;
+}
+
+.menu-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--border-color);
 }
 
 /* Карточка плеера */
@@ -332,6 +370,8 @@ body {
 
 .ctrl-btn:focus-visible,
 .fav-icon-btn:focus-visible,
+.menu-btn:focus-visible,
+.order-btn:focus-visible,
 .tab-btn:focus-visible,
 .search-btn:focus-visible,
 .toolbar-btn:focus-visible,
@@ -357,6 +397,47 @@ body {
 
 .ctrl-primary:hover {
   background: var(--bg-accent-primary-hover);
+}
+
+/* Переключатель порядка: Подряд / Вразброс */
+.order-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.order-btn {
+  appearance: none;
+  min-height: 40px;
+  padding: 6px 10px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.order-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.order-btn.is-active {
+  background: var(--bg-accent-highlight);
+}
+
+.order-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--border-color);
 }
 
 /* Поиск */
@@ -652,6 +733,212 @@ body {
 
 .playlist-fav-btn.is-fav svg {
   fill: #111111;
+}
+
+/* Модальное окно Admin */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 17, 17, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.modal-close-btn {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.admin-login-form,
+.admin-folder-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field-label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.modal-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  outline: none;
+}
+
+.modal-primary-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  background: var(--bg-accent-primary);
+  color: var(--text-on-primary);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.modal-primary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.modal-secondary-btn {
+  appearance: none;
+  min-height: 40px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.form-error {
+  margin: 0;
+  padding: 8px 10px;
+  background: #FFD4CC;
+  border: 2px solid var(--border-color);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.admin-status-box {
+  padding: 10px 12px;
+  background: var(--bg-accent-highlight);
+  border: 2px solid var(--border-color);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.admin-upload-status {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-color);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.admin-files-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-files-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.admin-file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-color);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.admin-file-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-file-del {
+  appearance: none;
+  padding: 4px 8px;
+  background: #FFD4CC;
+  color: #111111;
+  border: 2px solid #111111;
+  font-size: 0.74rem;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* Планшеты и компьютеры */

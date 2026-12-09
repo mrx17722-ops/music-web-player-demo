@@ -14,6 +14,7 @@
   const APP_NAME = 'web_player';
   const FAVORITES_KEY = 'web_player_favorites_v2';
   const USER_TRACKS_KEY = 'web_player_user_tracks_v1';
+  const ORDER_MODE_KEY = 'web_player_order_mode_v1';
   const IDB_NAME = 'web_player_offline_db';
   const IDB_STORE = 'audio_blobs';
 
@@ -72,6 +73,9 @@
   const pauseIcon = document.getElementById('pause-icon');
   const nextBtn = document.getElementById('next-btn');
 
+  const orderSeqBtn = document.getElementById('order-seq-btn');
+  const orderShuffleBtn = document.getElementById('order-shuffle-btn');
+
   const searchForm = document.getElementById('search-form');
   const searchInput = document.getElementById('search-input');
   const searchBtn = document.getElementById('search-btn');
@@ -86,7 +90,28 @@
   const listMessageEl = document.getElementById('list-message');
   const playlistEl = document.getElementById('playlist');
 
+  // Элементы Admin
+  const adminMenuBtn = document.getElementById('admin-menu-btn');
+  const adminModal = document.getElementById('admin-modal');
+  const adminCloseBtn = document.getElementById('admin-close-btn');
+  const adminLoginForm = document.getElementById('admin-login-form');
+  const adminPasswordInput = document.getElementById('admin-password-input');
+  const adminLoginError = document.getElementById('admin-login-error');
+  const adminFolderPanel = document.getElementById('admin-folder-panel');
+  const adminB2Status = document.getElementById('admin-b2-status');
+  const b2UploadInput = document.getElementById('b2-upload-input');
+  const b2UploadBtn = document.getElementById('b2-upload-btn');
+  const b2RefreshBtn = document.getElementById('b2-refresh-btn');
+  const adminLogoutBtn = document.getElementById('admin-logout-btn');
+  const b2UploadStatus = document.getElementById('b2-upload-status');
+  const adminFilesHeading = document.getElementById('admin-files-heading');
+  const adminFilesList = document.getElementById('admin-files-list');
+
   let activeTab = 'library';
+  let b2Tracks = [];
+  let b2Configured = false;
+  let adminAuthed = false;
+  let adminBucketName = null;
   let userTracks = loadJsonArray(USER_TRACKS_KEY);
   let searchResults = [];
   let trendingLoaded = false;
@@ -95,6 +120,11 @@
   let favorites = loadJsonArray(FAVORITES_KEY);
   let cachedIds = new Set();
   let downloadingIds = new Set();
+
+  // Режим порядка воспроизведения: 'sequential' (Подряд) или 'shuffle' (Вразброс)
+  let orderMode = loadOrderMode();
+  let shuffleBag = [];
+  let shuffleHistory = [];
 
   let playQueue = getLibraryTracks();
   let currentIndex = 0;
@@ -123,11 +153,73 @@
     } catch (_) {}
   }
 
-  function getLibraryTracks() {
-    return BUILTIN_TRACKS.concat(userTracks);
+  function loadOrderMode() {
+    try {
+      const val = localStorage.getItem(ORDER_MODE_KEY);
+      return val === 'shuffle' ? 'shuffle' : 'sequential';
+    } catch (_) {
+      return 'sequential';
+    }
   }
 
-  // --- IndexedDB для офлайн-кэша избранного и загруженных пользователем MP3 ---
+  function setOrderMode(mode) {
+    orderMode = mode === 'shuffle' ? 'shuffle' : 'sequential';
+    try {
+      localStorage.setItem(ORDER_MODE_KEY, orderMode);
+    } catch (_) {}
+    shuffleBag = [];
+    updateOrderModeUI();
+  }
+
+  function updateOrderModeUI() {
+    const isShuffle = orderMode === 'shuffle';
+    orderSeqBtn.classList.toggle('is-active', !isShuffle);
+    orderSeqBtn.setAttribute('aria-pressed', !isShuffle ? 'true' : 'false');
+    orderShuffleBtn.classList.toggle('is-active', isShuffle);
+    orderShuffleBtn.setAttribute('aria-pressed', isShuffle ? 'true' : 'false');
+  }
+
+  function getNextIndexForQueue() {
+    if (playQueue.length <= 1) return 0;
+    if (orderMode !== 'shuffle') {
+      return (currentIndex + 1) % playQueue.length;
+    }
+    // Фильтруем мешок перемешивания по актуальной очереди
+    shuffleBag = shuffleBag.filter((idx) => idx >= 0 && idx < playQueue.length && idx !== currentIndex);
+    if (shuffleBag.length === 0) {
+      for (let i = 0; i < playQueue.length; i++) {
+        if (i !== currentIndex) shuffleBag.push(i);
+      }
+      // Перемешивание Фишера — Йетса
+      for (let i = shuffleBag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = shuffleBag[i];
+        shuffleBag[i] = shuffleBag[j];
+        shuffleBag[j] = tmp;
+      }
+    }
+    shuffleHistory.push(currentIndex);
+    if (shuffleHistory.length > 50) shuffleHistory.shift();
+    return shuffleBag.pop();
+  }
+
+  function getPrevIndexForQueue() {
+    if (playQueue.length <= 1) return 0;
+    if (orderMode === 'shuffle' && shuffleHistory.length > 0) {
+      const prevIdx = shuffleHistory.pop();
+      if (prevIdx >= 0 && prevIdx < playQueue.length) {
+        return prevIdx;
+      }
+    }
+    return (currentIndex - 1 + playQueue.length) % playQueue.length;
+  }
+
+  function getLibraryTracks() {
+    // Треки из облачной папки Backblaze B2 появляются первыми автоматически
+    return b2Tracks.concat(BUILTIN_TRACKS, userTracks);
+  }
+
+  // --- IndexedDB ---
   function openOfflineDB() {
     if (dbPromise) return dbPromise;
     if (!('indexedDB' in window)) return Promise.resolve(null);
@@ -209,7 +301,215 @@
     });
   }
 
-  // --- Добавление собственных MP3 файлов с устройства ---
+  // --- Backblaze B2: автоматическая загрузка списка песен из папки ---
+  async function fetchB2Tracks() {
+    try {
+      const res = await fetch('api/b2-tracks', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      b2Configured = Boolean(data.configured);
+      b2Tracks = Array.isArray(data.tracks) ? data.tracks : [];
+      updateTabCounters();
+      if (activeTab === 'library') {
+        renderPlaylist();
+      }
+      if (adminAuthed) {
+        renderAdminFilesList();
+      }
+      // Если плеер ещё не запускался и в папке B2 есть треки, обновляем очередь
+      if (!hasStartedOnce && currentTrack && currentTrack.source === 'collection') {
+        playQueue = getLibraryTracks();
+        const foundIdx = playQueue.findIndex((t) => t.id === currentTrack.id);
+        if (foundIdx >= 0) {
+          currentIndex = foundIdx;
+          updateTrackDisplay();
+        }
+      }
+    } catch (_) {}
+  }
+
+  // --- Admin: авторизация и управление папкой Backblaze B2 ---
+  async function checkAdminSession() {
+    try {
+      const res = await fetch('api/admin-auth', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      adminAuthed = Boolean(data.authenticated);
+      b2Configured = Boolean(data.b2Configured);
+      adminBucketName = data.bucketName || null;
+      adminMenuBtn.classList.toggle('is-authed', adminAuthed);
+      updateAdminModalView();
+    } catch (_) {}
+  }
+
+  function openAdminModal() {
+    adminLoginError.classList.add('hidden');
+    adminModal.classList.remove('hidden');
+    checkAdminSession().then(() => {
+      if (adminAuthed) {
+        fetchB2Tracks();
+      } else {
+        adminPasswordInput.value = '';
+        adminPasswordInput.focus();
+      }
+    });
+  }
+
+  function closeAdminModal() {
+    adminModal.classList.add('hidden');
+  }
+
+  function updateAdminModalView() {
+    adminLoginForm.classList.toggle('hidden', adminAuthed);
+    adminFolderPanel.classList.toggle('hidden', !adminAuthed);
+    if (!adminAuthed) return;
+
+    if (b2Configured) {
+      adminB2Status.textContent =
+        'Папка Backblaze B2 подключена' +
+        (adminBucketName ? ' (' + adminBucketName + ')' : '') +
+        '. Все загруженные файлы автоматически появляются в плеере.';
+      b2UploadBtn.disabled = false;
+    } else {
+      adminB2Status.textContent =
+        'Backblaze B2 ещё не привязан: добавьте переменные B2_KEY_ID, B2_APP_KEY, B2_BUCKET_ID и B2_BUCKET_NAME в настройках Cloudflare Pages.';
+      b2UploadBtn.disabled = true;
+    }
+    renderAdminFilesList();
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' МБ';
+  }
+
+  function renderAdminFilesList() {
+    adminFilesHeading.textContent = 'Файлы в папке (' + b2Tracks.length + ')';
+    adminFilesList.innerHTML = '';
+    if (b2Tracks.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'admin-file-item';
+      empty.textContent = b2Configured
+        ? 'Папка пока пуста — загрузите сюда MP3.'
+        : 'После подключения B2 здесь появятся файлы папки.';
+      adminFilesList.appendChild(empty);
+      return;
+    }
+
+    b2Tracks.forEach((track) => {
+      const li = document.createElement('li');
+      li.className = 'admin-file-item';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'admin-file-name';
+      nameSpan.textContent = track.fileName + (track.size ? ' (' + formatBytes(track.size) + ')' : '');
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'admin-file-del';
+      delBtn.textContent = 'Удалить';
+      delBtn.addEventListener('click', () => deleteB2Track(track));
+
+      li.appendChild(nameSpan);
+      li.appendChild(delBtn);
+      adminFilesList.appendChild(li);
+    });
+  }
+
+  async function handleAdminLogin(e) {
+    e.preventDefault();
+    adminLoginError.classList.add('hidden');
+    const password = adminPasswordInput.value;
+    try {
+      const res = await fetch('api/admin-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        adminLoginError.textContent = data.error || 'Неверный пароль';
+        adminLoginError.classList.remove('hidden');
+        return;
+      }
+      adminPasswordInput.value = '';
+      await checkAdminSession();
+      await fetchB2Tracks();
+    } catch (_) {
+      adminLoginError.textContent = 'Ошибка соединения';
+      adminLoginError.classList.remove('hidden');
+    }
+  }
+
+  async function handleAdminLogout() {
+    try {
+      await fetch('api/admin-auth', { method: 'DELETE' });
+    } catch (_) {}
+    adminAuthed = false;
+    adminMenuBtn.classList.remove('is-authed');
+    updateAdminModalView();
+  }
+
+  async function handleB2Upload(fileList) {
+    if (!fileList || !fileList.length) return;
+    const files = Array.from(fileList);
+    b2UploadBtn.disabled = true;
+    b2UploadStatus.classList.remove('hidden');
+
+    let okCount = 0;
+    let errMsg = '';
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      b2UploadStatus.textContent = 'Загрузка ' + (i + 1) + ' из ' + files.length + ': ' + file.name;
+      try {
+        const res = await fetch('api/b2-manage', {
+          method: 'POST',
+          headers: {
+            'Content-Type': file.type || 'audio/mpeg',
+            'X-File-Name': encodeURIComponent(file.name),
+          },
+          body: file,
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          okCount += 1;
+        } else {
+          errMsg = data.error || 'Ошибка загрузки';
+        }
+      } catch (_) {
+        errMsg = 'Сетевая ошибка при загрузке';
+      }
+    }
+
+    b2UploadBtn.disabled = false;
+    b2UploadStatus.textContent =
+      'Загружено: ' + okCount + ' из ' + files.length + (errMsg ? ' (' + errMsg + ')' : ' — список обновлён!');
+    await fetchB2Tracks();
+  }
+
+  async function deleteB2Track(track) {
+    b2UploadStatus.classList.remove('hidden');
+    b2UploadStatus.textContent = 'Удаление ' + track.fileName + '…';
+    try {
+      const url =
+        'api/b2-manage?fileId=' +
+        encodeURIComponent(track.fileId) +
+        '&name=' +
+        encodeURIComponent(track.fileName);
+      const res = await fetch(url, { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        b2UploadStatus.textContent = 'Удалено: ' + track.fileName;
+        await fetchB2Tracks();
+      } else {
+        b2UploadStatus.textContent = data.error || 'Не удалось удалить файл';
+      }
+    } catch (_) {
+      b2UploadStatus.textContent = 'Ошибка соединения при удалении';
+    }
+  }
+
+  // --- Добавление локальных MP3 на устройство ---
   async function handleLocalFilesSelected(fileList) {
     if (!fileList || !fileList.length) return;
     for (const file of Array.from(fileList)) {
@@ -277,7 +577,6 @@
         }
       }
     } catch (_) {
-      // Остаётся доступным онлайн
     } finally {
       downloadingIds.delete(track.id);
       renderPlaylist();
@@ -319,7 +618,7 @@
     updateTrackDisplay();
   }
 
-  // --- Поиск: Audius + Openverse (Jamendo & CC) одновременно ---
+  // --- Поиск: Audius + Openverse (Jamendo) ---
   function mapAudiusItem(item) {
     return {
       id: 'audius-' + item.id,
@@ -380,10 +679,7 @@
   async function fetchOpenverseMusic(query) {
     try {
       const url =
-        OPENVERSE_API +
-        '?q=' +
-        encodeURIComponent(query) +
-        '&category=music&page_size=20';
+        OPENVERSE_API + '?q=' + encodeURIComponent(query) + '&category=music&page_size=20';
       const res = await fetch(url);
       if (!res.ok) return [];
       const json = await res.json();
@@ -467,7 +763,7 @@
     renderPlaylist();
   }
 
-  // --- Онлайн-радио (Radio Browser, только HTTPS-потоки) ---
+  // --- Онлайн-радио ---
   async function loadRadioStations(term, isNameSearch) {
     showListMessage('Загружаем радиостанции…');
     let stations = null;
@@ -522,7 +818,7 @@
     renderPlaylist();
   }
 
-  // --- Утилиты и интерфейс ---
+  // --- Утилиты и UI ---
   function formatTime(seconds) {
     if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
     const total = Math.floor(seconds);
@@ -568,6 +864,7 @@
 
   function getSourceLabel(track) {
     if (track.isLive) return 'Эфир';
+    if (track.source === 'b2') return 'Облако B2';
     if (track.source === 'audius') return 'Audius';
     if (track.source === 'jamendo') return 'Jamendo';
     if (track.source === 'openverse') return 'Каталог';
@@ -659,7 +956,7 @@
         badge.className = 'cache-badge is-saved';
         badge.textContent = 'Офлайн ✓';
         subSpan.appendChild(badge);
-      } else if (track.source === 'audius' || track.source === 'jamendo') {
+      } else if (track.source === 'b2' || track.source === 'audius' || track.source === 'jamendo') {
         const badge = document.createElement('span');
         badge.className = 'cache-badge';
         badge.textContent = getSourceLabel(track);
@@ -872,6 +1169,7 @@
   function playFromList(list, index) {
     if (!list || !list.length) return;
     playQueue = list.slice();
+    shuffleBag = [];
     const target = playQueue[index];
     hasStartedOnce = true;
 
@@ -888,13 +1186,13 @@
 
   function playPrevious() {
     if (!playQueue.length) return;
-    const prevIndex = (currentIndex - 1 + playQueue.length) % playQueue.length;
+    const prevIndex = getPrevIndexForQueue();
     loadTrack(prevIndex, hasStartedOnce || !audio.paused);
   }
 
   function playNext(forcePlay) {
     if (!playQueue.length) return;
-    const nextIndex = (currentIndex + 1) % playQueue.length;
+    const nextIndex = getNextIndexForQueue();
     loadTrack(nextIndex, Boolean(forcePlay || hasStartedOnce || !audio.paused));
   }
 
@@ -924,6 +1222,9 @@
     toggleFavorite(currentTrack);
   });
 
+  orderSeqBtn.addEventListener('click', () => setOrderMode('sequential'));
+  orderShuffleBtn.addEventListener('click', () => setOrderMode('shuffle'));
+
   searchForm.addEventListener('submit', (e) => {
     e.preventDefault();
     searchAllCatalogs(searchInput.value);
@@ -952,7 +1253,27 @@
     });
   });
 
-  // Если внешняя обложка не загрузилась — возвращаем векторную обложку
+  // События Admin
+  adminMenuBtn.addEventListener('click', openAdminModal);
+  adminCloseBtn.addEventListener('click', closeAdminModal);
+  adminModal.addEventListener('click', (e) => {
+    if (e.target === adminModal) closeAdminModal();
+  });
+  adminLoginForm.addEventListener('submit', handleAdminLogin);
+  adminLogoutBtn.addEventListener('click', handleAdminLogout);
+  b2UploadBtn.addEventListener('click', () => b2UploadInput.click());
+  b2UploadInput.addEventListener('change', () => {
+    handleB2Upload(b2UploadInput.files);
+    b2UploadInput.value = '';
+  });
+  b2RefreshBtn.addEventListener('click', () => {
+    b2UploadStatus.classList.remove('hidden');
+    b2UploadStatus.textContent = 'Обновляем список из Backblaze B2…';
+    fetchB2Tracks().then(() => {
+      b2UploadStatus.textContent = 'Список обновлён (' + b2Tracks.length + ' файлов).';
+    });
+  });
+
   coverImageEl.addEventListener('error', () => {
     coverImageEl.classList.add('hidden');
     coverSvgEl.classList.remove('hidden');
@@ -1048,10 +1369,14 @@
     updateMediaSessionPosition(true);
   });
 
-  // Автопереход к следующему треку синхронно на том же <audio> элементе
+  // Автопереход к следующему треку синхронно (с учётом Подряд / Вразброс!)
   audio.addEventListener('ended', () => {
-    if (!hasStartedOnce) return;
-    if (currentIndex < playQueue.length - 1) {
+    if (!hasStartedOnce || !playQueue.length) return;
+    if (orderMode === 'shuffle') {
+      currentIndex = getNextIndexForQueue();
+      currentTrack = playQueue[currentIndex];
+      setAudioSourceSync(currentTrack, true);
+    } else if (currentIndex < playQueue.length - 1) {
       currentIndex += 1;
       currentTrack = playQueue[currentIndex];
       setAudioSourceSync(currentTrack, true);
@@ -1114,21 +1439,22 @@
     }
   }
 
-  // Регистрация Service Worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     });
   }
 
-  // Инициализация
   async function init() {
     setupMediaSessionHandlers();
+    updateOrderModeUI();
     const keys = await idbListKeys();
     cachedIds = new Set(keys);
     updateTabCounters();
     playQueue = getLibraryTracks();
     loadTrack(0, false);
+    checkAdminSession();
+    fetchB2Tracks();
   }
 
   init();
