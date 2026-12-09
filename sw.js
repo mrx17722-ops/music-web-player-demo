@@ -1,4 +1,4 @@
-const CACHE_NAME = 'web-player-shell-v1';
+const CACHE_NAME = 'web-player-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -33,11 +33,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Не перехватываем аудиофайлы и Range-запросы — это важно для iOS Safari
+  // Не перехватываем аудио, Range-запросы и внешние API-вызовы
   if (
     event.request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
     event.request.headers.has('range') ||
     url.pathname.includes('/audio/') ||
+    url.pathname.includes('/api/') ||
     url.pathname.endsWith('.mp3')
   ) {
     return;
@@ -46,7 +48,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200 && url.origin === self.location.origin) {
+        if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }

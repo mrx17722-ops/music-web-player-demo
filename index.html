@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="neobrutal">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Музыкальный веб-плеер — демо</title>
-  <meta name="description" content="Компактный музыкальный веб-плеер для проверки фонового воспроизведения и автоперехода треков." />
-  <meta name="theme-color" content="#0f111a" />
+  <title>Веб-плеер • Демо</title>
+  <meta name="description" content="Музыкальный веб-плеер с поиском треков, избранным офлайн и проверкой фонового воспроизведения." />
+  <meta name="theme-color" content="#FAF8F0" />
 
   <!-- PWA и режим веб-приложения на iOS -->
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Веб-плеер" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
@@ -20,89 +20,137 @@
 </head>
 <body>
   <main class="app-shell">
+    <!-- Верхний бейдж -->
+    <header class="top-header">
+      <div class="brand-tag">ВЕБ-ПЛЕЕР • ДЕМО</div>
+      <span class="status-badge" id="playback-status" aria-live="polite">Остановлено</span>
+    </header>
+
+    <!-- Главная карточка плеера -->
     <section class="player-card" aria-label="Музыкальный плеер">
-      <header class="player-header">
-        <div class="brand-row">
-          <span class="brand-badge">Демо</span>
-          <span class="status-pill" id="playback-status" aria-live="polite">Остановлено</span>
-        </div>
-        <h1 class="app-title">Музыкальный веб-плеер</h1>
-      </header>
-
-      <!-- Текущий трек -->
-      <div class="now-playing" aria-live="polite">
-        <div class="cover-art" id="cover-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"></path>
-            <circle cx="6" cy="18" r="3"></circle>
-            <circle cx="18" cy="16" r="3"></circle>
+      <div class="card-banner">
+        <div class="cover-frame" id="cover-frame">
+          <img id="cover-image" class="cover-image hidden" alt="Обложка трека" />
+          <svg id="cover-svg" class="cover-svg" viewBox="0 0 160 160" aria-hidden="true">
+            <rect width="160" height="160" fill="#FF5400" />
+            <!-- Молния -->
+            <polygon points="94,4 42,84 76,84 56,156 124,68 88,68" fill="#F4FF1A" stroke="#111111" stroke-width="5" stroke-linejoin="round" />
+            <!-- Звёздочки -->
+            <polygon points="24,22 28,32 39,32 30,39 33,50 24,43 15,50 18,39 9,32 20,32" fill="#111111" />
+            <polygon points="134,112 138,122 149,122 140,129 143,140 134,133 125,140 128,129 119,122 130,122" fill="#F4FF1A" stroke="#111111" stroke-width="3.5" stroke-linejoin="round" />
+            <!-- Электрогитара -->
+            <g transform="translate(80 82) rotate(-38)">
+              <rect x="-5" y="-56" width="10" height="62" fill="#FAF8F0" stroke="#111111" stroke-width="4" />
+              <polygon points="-10,-68 10,-68 7,-52 -7,-52" fill="#111111" />
+              <path d="M-24,4 C-30,18 -26,44 0,46 C26,44 30,18 22,4 C16,-4 10,6 0,6 C-10,6 -16,-4 -24,4 Z" fill="#FF5400" stroke="#111111" stroke-width="4.5" />
+              <path d="M-12,12 C-16,24 -10,34 0,34 C10,34 14,24 10,12 Z" fill="#FAF8F0" stroke="#111111" stroke-width="3" />
+              <rect x="-8" y="24" width="16" height="5" fill="#111111" />
+            </g>
           </svg>
-        </div>
-        <div class="track-meta">
-          <p class="track-counter" id="track-counter">Трек 1 из 3</p>
-          <h2 class="track-title" id="current-title">Прыгну со скалы</h2>
-          <p class="track-artist" id="current-artist">Король и Шут</p>
         </div>
       </div>
 
-      <!-- Полоса прогресса -->
-      <div class="progress-section">
-        <label for="progress-slider" class="sr-only">Полоса прогресса воспроизведения</label>
-        <input
-          type="range"
-          id="progress-slider"
-          class="progress-slider"
-          min="0"
-          max="100"
-          value="0"
-          step="0.1"
-          aria-label="Перемотка трека"
-        />
-        <div class="time-row">
-          <span id="current-time">0:00</span>
-          <span id="total-time">0:00</span>
+      <div class="card-body">
+        <!-- Название, исполнитель, избранное -->
+        <div class="now-playing-row">
+          <div class="track-meta" aria-live="polite">
+            <h1 class="track-title" id="current-title">ПРЫГНУ СО СКАЛЫ</h1>
+            <p class="track-artist" id="current-artist">Король и Шут</p>
+          </div>
+          <button type="button" id="current-fav-btn" class="fav-icon-btn" aria-label="Добавить в избранное" title="В избранное (сохранить офлайн)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="meta-subrow">
+          <span class="track-counter" id="track-counter">Трек 1 из 3</span>
+          <span class="source-pill" id="track-source-pill">Демо</span>
+        </div>
+
+        <!-- Полоса прогресса -->
+        <div class="progress-section">
+          <label for="progress-slider" class="sr-only">Полоса прогресса воспроизведения</label>
+          <input
+            type="range"
+            id="progress-slider"
+            class="progress-slider"
+            min="0"
+            max="100"
+            value="0"
+            step="0.1"
+            aria-label="Перемотка трека"
+          />
+          <div class="time-row">
+            <span id="current-time">0:00</span>
+            <span id="total-time">0:00</span>
+          </div>
+        </div>
+
+        <!-- Кнопки управления -->
+        <div class="controls" role="group" aria-label="Управление воспроизведением">
+          <button type="button" id="prev-btn" class="ctrl-btn ctrl-secondary" aria-label="Предыдущий трек" title="Предыдущий">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5 5h3v14H5V5zm4.5 7L19 19V5l-9.5 7z" />
+            </svg>
+          </button>
+
+          <button type="button" id="play-pause-btn" class="ctrl-btn ctrl-primary" aria-label="Воспроизвести" title="Воспроизвести">
+            <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 4v16l13-8L7 4z" />
+            </svg>
+            <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6 4h4.5v16H6V4zm7.5 0H18v16h-4.5V4z" />
+            </svg>
+            <span id="play-pause-label" class="sr-only">Воспроизвести</span>
+          </button>
+
+          <button type="button" id="next-btn" class="ctrl-btn ctrl-secondary" aria-label="Следующий трек" title="Следующий">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5 19l9.5-7L5 5v14zm11-14v14h3V5h-3z" />
+            </svg>
+          </button>
         </div>
       </div>
-
-      <!-- Управление -->
-      <div class="controls" role="group" aria-label="Управление воспроизведением">
-        <button type="button" id="prev-btn" class="ctrl-btn ctrl-secondary" aria-label="Предыдущий трек" title="Предыдущий">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M6 6h2v12H6V6zm3.5 6 8.5 6V6l-8.5 6z" />
-          </svg>
-          <span>Предыдущий</span>
-        </button>
-
-        <button type="button" id="play-pause-btn" class="ctrl-btn ctrl-primary" aria-label="Воспроизвести" title="Воспроизвести">
-          <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M8 5v14l11-7-11-7z" />
-          </svg>
-          <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" />
-          </svg>
-          <span id="play-pause-label">Воспроизвести</span>
-        </button>
-
-        <button type="button" id="next-btn" class="ctrl-btn ctrl-secondary" aria-label="Следующий трек" title="Следующий">
-          <span>Следующий</span>
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Мини-плейлист -->
-      <section class="playlist-section" aria-label="Плейлист">
-        <h3 class="section-heading">Плейлист</h3>
-        <ol class="playlist" id="playlist"></ol>
-      </section>
-
-      <!-- Короткая подсказка для теста -->
-      <aside class="test-hint" aria-label="Подсказка для проверки">
-        <strong>Проверка при заблокированном экране:</strong>
-        перемотайте первый трек почти до конца, заблокируйте экран и проверьте, заиграл ли второй.
-      </aside>
     </section>
+
+    <!-- Поиск треков (Audius) -->
+    <form class="search-bar" id="search-form" role="search" aria-label="Поиск треков">
+      <label for="search-input" class="sr-only">Поиск музыки</label>
+      <input
+        type="search"
+        id="search-input"
+        class="search-input"
+        placeholder="Поиск треков в каталоге Audius…"
+        autocomplete="off"
+      />
+      <button type="submit" id="search-btn" class="search-btn">Найти</button>
+    </form>
+
+    <!-- Вкладки списков -->
+    <nav class="tabs-bar" role="tablist" aria-label="Разделы плейлиста">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="demo" id="tab-demo">
+        Демо (3)
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="search" id="tab-search">
+        Поиск
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="favorites" id="tab-favorites">
+        Избранное (0)
+      </button>
+    </nav>
+
+    <!-- Список треков -->
+    <section class="playlist-section" aria-label="Список треков">
+      <p class="list-message hidden" id="list-message" aria-live="polite"></p>
+      <ol class="playlist" id="playlist"></ol>
+    </section>
+
+    <!-- Наклонный стикер-подсказка -->
+    <aside class="test-hint" aria-label="Подсказка для проверки">
+      Тест: к концу трека → блокировка экрана
+    </aside>
 
     <!-- Единственный HTML-элемент audio -->
     <audio id="audio-player" preload="auto" playsinline></audio>

@@ -1,14 +1,14 @@
 {
-  "name": "Музыкальный веб-плеер",
+  "name": "Веб-плеер • Демо",
   "short_name": "Веб-плеер",
-  "description": "Компактный музыкальный веб-плеер для проверки фонового воспроизведения и автоперехода треков.",
+  "description": "Музыкальный веб-плеер с поиском треков, офлайн-избранным и проверкой фонового воспроизведения.",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f111a",
-  "theme_color": "#0f111a",
+  "background_color": "#FAF8F0",
+  "theme_color": "#FAF8F0",
   "icons": [
     {
       "src": "icons/icon-192.png",
