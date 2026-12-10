@@ -119,6 +119,7 @@
   let b2Tracks = [];
   let b2Configured = false;
   let adminAuthed = false;
+  let adminFolderLabel = null;
   let adminBucketName = null;
   let userTracks = loadJsonArray(USER_TRACKS_KEY);
   let searchResults = [];
@@ -388,6 +389,7 @@
       if (!res.ok) return;
       const data = await res.json();
       adminAuthed = Boolean(data.authenticated);
+      adminFolderLabel = data.folderLabel || null;
       b2Configured = Boolean(data.b2Configured);
       adminBucketName = data.bucketName || null;
       adminMenuBtn.classList.toggle('is-authed', adminAuthed);
@@ -419,9 +421,10 @@
 
     if (b2Configured) {
       adminB2Status.textContent =
-        'Папка Backblaze B2 подключена' +
+        (adminFolderLabel || 'Папка Backblaze B2') +
+        ' подключена' +
         (adminBucketName ? ' (' + adminBucketName + ')' : '') +
-        '. Все загруженные файлы автоматически появляются в плеере.';
+        '. Все загруженные сюда файлы видны только после входа по этому паролю.';
       b2UploadBtn.disabled = false;
     } else {
       adminB2Status.textContent =
@@ -455,7 +458,8 @@
 
       const nameSpan = document.createElement('span');
       nameSpan.className = 'admin-file-name';
-      nameSpan.textContent = track.fileName + (track.size ? ' (' + formatBytes(track.size) + ')' : '');
+      nameSpan.textContent =
+        (track.displayName || track.fileName) + (track.size ? ' (' + formatBytes(track.size) + ')' : '');
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
