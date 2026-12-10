@@ -1,4 +1,4 @@
-const CACHE_NAME = 'web-player-shell-v8';
+const CACHE_NAME = 'web-player-shell-v9';
 const SHELL_ASSETS = [
   './',
   './index.html',
