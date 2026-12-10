@@ -1,7 +1,8 @@
-import { isAdminRequest } from './admin-auth.js';
+import { getAdminSession } from './admin-auth.js';
 
+const FOLDER2_PREFIX = 'folder2/';
 let cachedAuth = null;
-const AUTH_TTL_MS = 12 * 60 * 60 * 1000; // 12 часов (токен B2 живёт 24 часа)
+const AUTH_TTL_MS = 12 * 60 * 60 * 1000;
 
 async function authorizeB2(env, forceRefresh) {
   if (!forceRefresh && cachedAuth && Date.now() < cachedAuth.expiresAt) {
@@ -32,8 +33,8 @@ export async function onRequest(context) {
     return new Response('Method Not Allowed', { status: 405 });
   }
 
-  const authed = await isAdminRequest(request, env);
-  if (!authed) {
+  const session = await getAdminSession(request, env);
+  if (!session.authenticated) {
     return new Response('Unauthorized', {
       status: 401,
       headers: { 'Cache-Control': 'no-store' },
@@ -50,6 +51,15 @@ export async function onRequest(context) {
     return new Response('Invalid file name', { status: 400 });
   }
 
+  // Строгая изоляция между Папкой 1 (main) и Папкой 2 (folder2/)
+  const isInFolder2 = name.startsWith(FOLDER2_PREFIX);
+  if ((session.folder === 'folder2' && !isInFolder2) || (session.folder === 'main' && isInFolder2)) {
+    return new Response('Forbidden', {
+      status: 403,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
   const range = request.headers.get('range') || '';
   const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
   const cacheKeyUrl =
@@ -62,7 +72,7 @@ export async function onRequest(context) {
     encodeURIComponent(range || 'full');
   const cacheKey = new Request(cacheKeyUrl, { method: 'GET' });
 
-  // 1. Сначала проверяем ближайший Edge-кэш Cloudflare (ответ за ~20-50 мс)
+  // 1. Ближайший Edge-кэш Cloudflare (доступен только после проверки сессии и папки)
   if (cache && request.method === 'GET') {
     try {
       const hit = await cache.match(cacheKey);
@@ -85,7 +95,7 @@ export async function onRequest(context) {
     } catch (_) {}
   }
 
-  // 2. Промах кэша: используем кэшированный токен B2 (без лишнего запроса авторизации)
+  // 2. Промах кэша: кэшированный токен B2 + стриминг из Backblaze B2
   try {
     let auth = await authorizeB2(env, false);
     const buildDownload = (a) =>
@@ -154,7 +164,6 @@ export async function onRequest(context) {
         cacheHeaders.set('ETag', headers.get('etag'));
       }
 
-      // Cloudflare Cache API сохраняет ответы со статусом 200; оригинальный 206 восстанавливаем при HIT
       context.waitUntil(
         cache
           .put(cacheKey, new Response(cacheStream, { status: 200, headers: cacheHeaders }))

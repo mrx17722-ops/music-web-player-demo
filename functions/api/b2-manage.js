@@ -1,4 +1,6 @@
-import { isAdminRequest } from './admin-auth.js';
+import { getAdminSession } from './admin-auth.js';
+
+const FOLDER2_PREFIX = 'folder2/';
 
 function toHex(buffer) {
   return Array.from(new Uint8Array(buffer))
@@ -19,8 +21,8 @@ async function authorizeB2(env) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  const authed = await isAdminRequest(request, env);
-  if (!authed) {
+  const session = await getAdminSession(request, env);
+  if (!session.authenticated) {
     return Response.json({ ok: false, error: 'Требуется вход администратора' }, { status: 401 });
   }
   if (!env.B2_KEY_ID || !env.B2_APP_KEY || !env.B2_BUCKET_ID) {
@@ -39,9 +41,17 @@ export async function onRequestPost(context) {
     return Response.json({ ok: false, error: 'Некорректное имя файла' }, { status: 400 });
   }
 
+  // Привязываем загрузку строго к текущей авторизованной папке
+  if (session.folder === 'folder2') {
+    const cleanBase = fileName.replace(/^folder2\//, '');
+    fileName = FOLDER2_PREFIX + cleanBase;
+  } else if (fileName.startsWith(FOLDER2_PREFIX)) {
+    return Response.json({ ok: false, error: 'Нет доступа к папке folder2/' }, { status: 403 });
+  }
+
   try {
     const fileBuf = await request.arrayBuffer();
-    if (!fileBuf || fileBuf.byteLength === 0) {
+    if (!fileBuf) {
       return Response.json({ ok: false, error: 'Пустой файл' }, { status: 400 });
     }
 
@@ -91,6 +101,7 @@ export async function onRequestPost(context) {
     const uploaded = await uploadRes.json();
     return Response.json({
       ok: true,
+      folder: session.folder,
       fileId: uploaded.fileId,
       fileName: uploaded.fileName,
       size: uploaded.contentLength,
@@ -105,8 +116,8 @@ export async function onRequestPost(context) {
 
 export async function onRequestDelete(context) {
   const { request, env } = context;
-  const authed = await isAdminRequest(request, env);
-  if (!authed) {
+  const session = await getAdminSession(request, env);
+  if (!session.authenticated) {
     return Response.json({ ok: false, error: 'Требуется вход администратора' }, { status: 401 });
   }
   if (!env.B2_KEY_ID || !env.B2_APP_KEY) {
@@ -118,6 +129,11 @@ export async function onRequestDelete(context) {
   const fileName = (url.searchParams.get('name') || '').trim();
   if (!fileId || !fileName) {
     return Response.json({ ok: false, error: 'Не указаны fileId и name' }, { status: 400 });
+  }
+
+  const isInFolder2 = fileName.startsWith(FOLDER2_PREFIX);
+  if ((session.folder === 'folder2' && !isInFolder2) || (session.folder === 'main' && isInFolder2)) {
+    return Response.json({ ok: false, error: 'Нет доступа к файлу из другой папки' }, { status: 403 });
   }
 
   try {

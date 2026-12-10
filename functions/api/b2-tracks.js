@@ -1,6 +1,7 @@
-import { isAdminRequest } from './admin-auth.js';
+import { getAdminSession } from './admin-auth.js';
 
 const AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|flac|aac)$/i;
+const FOLDER2_PREFIX = 'folder2/';
 let cachedAuth = null;
 const AUTH_TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -20,7 +21,7 @@ async function authorizeB2(env, forceRefresh) {
   return data;
 }
 
-function parseTrackName(fileName) {
+function parseTrackName(fileName, folder) {
   const base = fileName.split('/').pop() || fileName;
   const noExt = base.replace(/\.[^.]+$/, '').trim();
   const dashIdx = noExt.indexOf(' - ');
@@ -31,15 +32,15 @@ function parseTrackName(fileName) {
     };
   }
   return {
-    artist: 'Облачная папка',
+    artist: folder === 'folder2' ? 'Папка 2' : 'Облачная папка',
     title: noExt || base,
   };
 }
 
 export async function onRequestGet(context) {
   const { request, env } = context;
-  const authed = await isAdminRequest(request, env);
-  if (!authed) {
+  const session = await getAdminSession(request, env);
+  if (!session.authenticated) {
     return Response.json(
       { configured: false, restricted: true, tracks: [] },
       {
@@ -52,12 +53,21 @@ export async function onRequestGet(context) {
   if (!env.B2_KEY_ID || !env.B2_APP_KEY || !env.B2_BUCKET_ID || !env.B2_BUCKET_NAME) {
     return Response.json({
       configured: false,
+      folder: session.folder,
       tracks: [],
     });
   }
 
   try {
     let auth = await authorizeB2(env, false);
+    const listBody = {
+      bucketId: env.B2_BUCKET_ID,
+      maxFileCount: 1000,
+    };
+    if (session.folder === 'folder2') {
+      listBody.prefix = FOLDER2_PREFIX;
+    }
+
     const fetchList = (a) =>
       fetch(`${a.apiUrl}/b2api/v2/b2_list_file_names`, {
         method: 'POST',
@@ -65,10 +75,7 @@ export async function onRequestGet(context) {
           Authorization: a.authorizationToken,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          bucketId: env.B2_BUCKET_ID,
-          maxFileCount: 1000,
-        }),
+        body: JSON.stringify(listBody),
       });
 
     let listRes = await fetchList(auth);
@@ -79,7 +86,7 @@ export async function onRequestGet(context) {
 
     if (!listRes.ok) {
       return Response.json(
-        { configured: true, error: 'Не удалось прочитать папку Backblaze B2', tracks: [] },
+        { configured: true, folder: session.folder, error: 'Не удалось прочитать папку Backblaze B2', tracks: [] },
         { status: 502 }
       );
     }
@@ -88,13 +95,20 @@ export async function onRequestGet(context) {
     const files = Array.isArray(listData.files) ? listData.files : [];
 
     const tracks = files
-      .filter((f) => f && f.action === 'upload' && AUDIO_EXT_RE.test(f.fileName))
+      .filter((f) => {
+        if (!f || f.action !== 'upload' || !AUDIO_EXT_RE.test(f.fileName)) return false;
+        const isInFolder2 = f.fileName.startsWith(FOLDER2_PREFIX);
+        return session.folder === 'folder2' ? isInFolder2 : !isInFolder2;
+      })
       .map((f) => {
-        const parsed = parseTrackName(f.fileName);
+        const parsed = parseTrackName(f.fileName, session.folder);
         return {
           id: 'b2-' + f.fileId,
           fileId: f.fileId,
           fileName: f.fileName,
+          displayName: f.fileName.startsWith(FOLDER2_PREFIX)
+            ? f.fileName.slice(FOLDER2_PREFIX.length)
+            : f.fileName,
           size: f.contentLength || 0,
           uploadedAt: f.uploadTimestamp || 0,
           title: parsed.title,
@@ -110,6 +124,7 @@ export async function onRequestGet(context) {
     return Response.json(
       {
         configured: true,
+        folder: session.folder,
         tracks,
       },
       {
@@ -120,7 +135,7 @@ export async function onRequestGet(context) {
     );
   } catch (err) {
     return Response.json(
-      { configured: true, error: String(err && err.message ? err.message : err), tracks: [] },
+      { configured: true, folder: session.folder, error: String(err && err.message ? err.message : err), tracks: [] },
       { status: 502 }
     );
   }
