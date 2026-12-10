@@ -342,11 +342,24 @@
     });
   }
 
-  // --- Backblaze B2: автоматическая загрузка списка песен из папки ---
+  // --- Backblaze B2: загрузка списка песен из папки (только после входа Admin) ---
   async function fetchB2Tracks() {
+    if (!adminAuthed) {
+      b2Tracks = [];
+      updateTabCounters();
+      if (activeTab === 'library') renderPlaylist();
+      return;
+    }
     try {
       const res = await fetch('api/b2-tracks', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) {
+        if (res.status === 401) {
+          b2Tracks = [];
+          updateTabCounters();
+          if (activeTab === 'library') renderPlaylist();
+        }
+        return;
+      }
       const data = await res.json();
       b2Configured = Boolean(data.configured);
       b2Tracks = Array.isArray(data.tracks) ? data.tracks : [];
@@ -357,7 +370,6 @@
       if (adminAuthed) {
         renderAdminFilesList();
       }
-      // Если плеер ещё не запускался и в папке B2 есть треки, обновляем очередь
       if (!hasStartedOnce && currentTrack && currentTrack.source === 'collection') {
         playQueue = getLibraryTracks();
         const foundIdx = playQueue.findIndex((t) => t.id === currentTrack.id);
@@ -487,7 +499,24 @@
       await fetch('api/admin-auth', { method: 'DELETE' });
     } catch (_) {}
     adminAuthed = false;
+    b2Tracks = [];
     adminMenuBtn.classList.remove('is-authed');
+
+    // Скрываем облачные треки и останавливаем воспроизведение, если играл трек из B2
+    if (currentTrack && currentTrack.source === 'b2') {
+      audio.pause();
+      playQueue = getLibraryTracks();
+      loadTrack(0, false);
+    } else {
+      playQueue = playQueue.filter((t) => t.source !== 'b2');
+      if (!playQueue.length) playQueue = getLibraryTracks();
+      const idx = playQueue.findIndex((t) => currentTrack && t.id === currentTrack.id);
+      currentIndex = idx >= 0 ? idx : 0;
+    }
+
+    updateTabCounters();
+    renderPlaylist();
+    updateTrackDisplay();
     updateAdminModalView();
   }
 
@@ -1507,8 +1536,10 @@
     updateTabCounters();
     playQueue = getLibraryTracks();
     loadTrack(0, false);
-    checkAdminSession();
-    fetchB2Tracks();
+    await checkAdminSession();
+    if (adminAuthed) {
+      await fetchB2Tracks();
+    }
   }
 
   init();
