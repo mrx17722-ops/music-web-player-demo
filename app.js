@@ -19,38 +19,7 @@
   const IDB_NAME = 'web_player_offline_db';
   const IDB_STORE = 'audio_blobs';
 
-  const BUILTIN_TRACKS = [
-    {
-      id: 'local-1',
-      title: 'Прыгну со скалы',
-      artist: 'Король и Шут',
-      src: 'audio/01-prygnu-so-skaly.mp3',
-      artwork: null,
-      duration: 192,
-      source: 'collection',
-      isLive: false,
-    },
-    {
-      id: 'local-2',
-      title: 'Лесник',
-      artist: 'Король и Шут',
-      src: 'audio/02-lesnik.mp3',
-      artwork: null,
-      duration: 187,
-      source: 'collection',
-      isLive: false,
-    },
-    {
-      id: 'local-3',
-      title: 'Кукла колдуна',
-      artist: 'Король и Шут',
-      src: 'audio/03-kukla-kolduna.mp3',
-      artwork: null,
-      duration: 204,
-      source: 'collection',
-      isLive: false,
-    },
-  ];
+  const BUILTIN_TRACKS = [];
 
   // Единственный HTML-элемент <audio> для стабильного фонового воспроизведения и автоперехода
   const audio = document.getElementById('audio-player');
@@ -366,12 +335,15 @@
       b2Tracks = Array.isArray(data.tracks) ? data.tracks : [];
       updateTabCounters();
       if (activeTab === 'library') {
-        renderPlaylist();
+        switchTab('library');
       }
       if (adminAuthed) {
         renderAdminFilesList();
       }
-      if (!hasStartedOnce && currentTrack && currentTrack.source === 'collection') {
+      if (!currentTrack && b2Tracks.length > 0) {
+        playQueue = getLibraryTracks();
+        loadTrack(0, false);
+      } else if (!hasStartedOnce && currentTrack) {
         playQueue = getLibraryTracks();
         const foundIdx = playQueue.findIndex((t) => t.id === currentTrack.id);
         if (foundIdx >= 0) {
@@ -509,8 +481,16 @@
     // Скрываем облачные треки и останавливаем воспроизведение, если играл трек из B2
     if (currentTrack && currentTrack.source === 'b2') {
       audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
       playQueue = getLibraryTracks();
-      loadTrack(0, false);
+      if (playQueue.length > 0) {
+        loadTrack(0, false);
+      } else {
+        currentTrack = null;
+        currentIndex = 0;
+        resetEmptyPlayerUI();
+      }
     } else {
       playQueue = playQueue.filter((t) => t.source !== 'b2');
       if (!playQueue.length) playQueue = getLibraryTracks();
@@ -519,7 +499,11 @@
     }
 
     updateTabCounters();
-    renderPlaylist();
+    if (activeTab === 'library') {
+      switchTab('library');
+    } else {
+      renderPlaylist();
+    }
     updateTrackDisplay();
     updateAdminModalView();
   }
@@ -971,6 +955,8 @@
       } else {
         hideListMessage();
       }
+    } else if (tabName === 'library' && getLibraryTracks().length === 0) {
+      showListMessage('Здесь пока пусто. Добавьте MP3 с устройства, откройте Поиск/Радио или войдите в Admin.');
     } else if (tabName === 'favorites' && favorites.length === 0) {
       showListMessage('В избранном пока пусто. Нажмите на ♥ у любого трека — он сохранится для офлайн-прослушивания.');
     } else {
@@ -1076,8 +1062,31 @@
     });
   }
 
+  function resetEmptyPlayerUI() {
+    revokeActiveBlob();
+    currentTitleEl.textContent = 'НЕТ ТРЕКА';
+    currentArtistEl.textContent = 'Выберите трек в поиске или войдите в Admin';
+    trackCounterEl.textContent = 'Трек 0 из 0';
+    sourcePillEl.textContent = 'Готов';
+    sourcePillEl.classList.remove('is-offline');
+    currentFavBtn.classList.remove('is-fav');
+    coverImageEl.classList.add('hidden');
+    coverSvgEl.classList.remove('hidden');
+    progressSlider.value = '0';
+    progressSlider.disabled = false;
+    updateSliderVisual(0);
+    currentTimeEl.textContent = '0:00';
+    totalTimeEl.textContent = '0:00';
+    setStatusText('Остановлено', false);
+    updatePlayPauseUI(false);
+    document.title = 'Музыкальный веб-плеер';
+  }
+
   function updateTrackDisplay() {
-    if (!currentTrack) return;
+    if (!currentTrack) {
+      resetEmptyPlayerUI();
+      return;
+    }
     currentTitleEl.textContent = currentTrack.title;
     currentArtistEl.textContent = currentTrack.artist;
     trackCounterEl.textContent = 'Трек ' + (currentIndex + 1) + ' из ' + playQueue.length;
@@ -1539,7 +1548,13 @@
     cachedIds = new Set(keys);
     updateTabCounters();
     playQueue = getLibraryTracks();
-    loadTrack(0, false);
+    if (playQueue.length > 0) {
+      loadTrack(0, false);
+    } else {
+      currentTrack = null;
+      resetEmptyPlayerUI();
+      switchTab('library');
+    }
     await checkAdminSession();
     if (adminAuthed) {
       await fetchB2Tracks();
