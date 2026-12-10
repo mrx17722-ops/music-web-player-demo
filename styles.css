@@ -1,4 +1,6 @@
-/* Темизируемые переменные — готовы к добавлению второй темы и переключателя */
+/* =========================================================
+   ТЕМА 1: НЕОБРУТАЛИЗМ (по умолчанию)
+   ========================================================= */
 :root,
 [data-theme="neobrutal"] {
   --bg-page: #FAF8F0;
@@ -85,7 +87,7 @@ body {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .brand-tag {
@@ -93,9 +95,9 @@ body {
   color: var(--text-main);
   border: var(--border-width) solid var(--border-color);
   box-shadow: var(--shadow-sm);
-  padding: 6px 12px;
+  padding: 6px 11px;
   font-family: var(--font-display);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 900;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -104,8 +106,8 @@ body {
 .status-badge {
   background: var(--bg-surface);
   border: 2px solid var(--border-color);
-  padding: 5px 8px;
-  font-size: 0.72rem;
+  padding: 5px 7px;
+  font-size: 0.68rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -118,6 +120,7 @@ body {
 .top-menu {
   display: flex;
   align-items: center;
+  gap: 6px;
 }
 
 .menu-btn {
@@ -126,9 +129,9 @@ body {
   color: var(--text-main);
   border: var(--border-width) solid var(--border-color);
   box-shadow: var(--shadow-sm);
-  padding: 5px 11px;
+  padding: 5px 9px;
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 900;
   text-transform: uppercase;
   cursor: pointer;
@@ -377,7 +380,9 @@ body {
 .toolbar-btn:focus-visible,
 .chip-btn:focus-visible,
 .playlist-play-btn:focus-visible,
-.playlist-fav-btn:focus-visible {
+.playlist-fav-btn:focus-visible,
+.theme-option:focus-visible,
+.whatsapp-btn:focus-visible {
   outline: 3px solid var(--bg-accent-primary);
   outline-offset: 2px;
 }
@@ -701,7 +706,7 @@ body {
 .eq-bars i {
   display: block;
   width: 3px;
-  background: #111111;
+  background: currentColor;
 }
 
 .eq-bars i:nth-child(1) { height: 7px; }
@@ -735,7 +740,7 @@ body {
   fill: #111111;
 }
 
-/* Модальное окно Admin */
+/* Модальные окна (Настройки + Admin) */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -789,6 +794,7 @@ body {
   cursor: pointer;
 }
 
+.settings-section,
 .admin-login-form,
 .admin-folder-panel {
   display: flex;
@@ -801,6 +807,88 @@ body {
   font-size: 0.8rem;
   font-weight: 800;
   text-transform: uppercase;
+}
+
+/* Выбор темы в Настройках */
+.theme-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.theme-option {
+  appearance: none;
+  padding: 10px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.theme-option.is-active {
+  background: var(--bg-accent-highlight);
+}
+
+.theme-swatch {
+  display: block;
+  width: 100%;
+  height: 32px;
+  border: 2px solid #111111;
+}
+
+.swatch-neobrutal {
+  background: linear-gradient(135deg, #FAF8F0 0%, #FAF8F0 35%, #FF5400 35%, #FF5400 68%, #F4FF1A 68%, #F4FF1A 100%);
+}
+
+.swatch-dark-rose {
+  background: linear-gradient(135deg, #12080f 0%, #4e1432 55%, #f472b6 100%);
+}
+
+.theme-name {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.theme-desc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* Кнопка WhatsApp поддержки */
+.whatsapp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  background: #25D366;
+  color: #111111;
+  border: var(--border-width) solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.whatsapp-btn svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.whatsapp-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--border-color);
 }
 
 .modal-input {
@@ -869,6 +957,7 @@ body {
   margin: 0;
   padding: 8px 10px;
   background: #FFD4CC;
+  color: #111111;
   border: 2px solid var(--border-color);
   font-size: 0.82rem;
   font-weight: 700;
@@ -877,6 +966,7 @@ body {
 .admin-status-box {
   padding: 10px 12px;
   background: var(--bg-accent-highlight);
+  color: #111111;
   border: 2px solid var(--border-color);
   font-size: 0.82rem;
   font-weight: 700;
@@ -941,6 +1031,418 @@ body {
   flex-shrink: 0;
 }
 
+/* =========================================================
+   ТЕМА 2: ТЁМНО-РОЗОВАЯ (атмосферный ночной стиль)
+   ========================================================= */
+[data-theme="dark-rose"] {
+  --bg-page: radial-gradient(circle at 50% 14%, #5d183b 0%, #2c0c1f 42%, #130910 78%, #0a070a 100%);
+  --bg-card: rgba(34, 15, 27, 0.72);
+  --bg-accent-primary: #f472b6;
+  --bg-accent-primary-hover: #f9a8d4;
+  --bg-accent-highlight: rgba(244, 114, 182, 0.22);
+  --bg-surface: rgba(255, 255, 255, 0.07);
+  --bg-surface-hover: rgba(255, 255, 255, 0.13);
+  --text-main: #fdf2f8;
+  --text-muted: #c7a6b9;
+  --text-on-primary: #1a0913;
+  --border-color: rgba(255, 182, 222, 0.16);
+  --border-width: 1px;
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.35);
+  --shadow-sm: none;
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+[data-theme="dark-rose"] .brand-tag {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 2px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+}
+
+[data-theme="dark-rose"] .status-badge {
+  border-radius: 999px;
+  border-color: var(--border-color);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+[data-theme="dark-rose"] .status-badge.is-playing {
+  background: rgba(244, 114, 182, 0.22);
+  color: #fbcfe8;
+}
+
+[data-theme="dark-rose"] .menu-btn {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-weight: 600;
+  text-transform: none;
+  font-size: 0.78rem;
+  backdrop-filter: blur(10px);
+}
+
+[data-theme="dark-rose"] .menu-btn.is-authed {
+  background: rgba(244, 114, 182, 0.28);
+  color: #ffffff;
+}
+
+[data-theme="dark-rose"] .player-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+[data-theme="dark-rose"] .card-banner {
+  background: none;
+  padding: 8px 0 12px;
+  justify-content: center;
+}
+
+[data-theme="dark-rose"] .cover-frame {
+  width: 224px;
+  height: 224px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 200, 230, 0.16);
+  box-shadow: 0 20px 54px rgba(236, 72, 153, 0.28), 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="dark-rose"] .card-body {
+  padding: 6px 4px 8px;
+  gap: 14px;
+}
+
+[data-theme="dark-rose"] .now-playing-row {
+  align-items: center;
+}
+
+[data-theme="dark-rose"] .track-meta {
+  text-align: center;
+}
+
+[data-theme="dark-rose"] .track-title {
+  font-size: 1.42rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+[data-theme="dark-rose"] .track-artist {
+  font-size: 0.96rem;
+  font-weight: 500;
+}
+
+[data-theme="dark-rose"] .fav-icon-btn {
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f9a8d4;
+}
+
+[data-theme="dark-rose"] .fav-icon-btn.is-fav {
+  background: rgba(244, 114, 182, 0.24);
+  color: #f472b6;
+}
+
+[data-theme="dark-rose"] .fav-icon-btn.is-fav svg {
+  fill: #f472b6;
+}
+
+[data-theme="dark-rose"] .source-pill {
+  border-radius: 999px;
+  border-color: var(--border-color);
+  font-weight: 600;
+}
+
+[data-theme="dark-rose"] .source-pill.is-offline {
+  background: rgba(244, 114, 182, 0.25);
+  color: #fbcfe8;
+}
+
+[data-theme="dark-rose"] .progress-slider {
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #f472b6 0%,
+    #f472b6 var(--progress, 0%),
+    rgba(255, 255, 255, 0.18) var(--progress, 0%),
+    rgba(255, 255, 255, 0.18) 100%
+  );
+}
+
+[data-theme="dark-rose"] .progress-slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 0;
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.75);
+}
+
+[data-theme="dark-rose"] .progress-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 0;
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.75);
+}
+
+[data-theme="dark-rose"] .time-row {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+[data-theme="dark-rose"] .controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+[data-theme="dark-rose"] .ctrl-secondary {
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fdf2f8;
+}
+
+[data-theme="dark-rose"] .ctrl-secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark-rose"] .ctrl-primary {
+  width: 68px;
+  height: 68px;
+  min-height: 68px;
+  border-radius: 50%;
+  border: 0;
+  background: #ffffff;
+  color: #1a0913;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark-rose"] .ctrl-primary:hover {
+  background: #fce7f3;
+}
+
+[data-theme="dark-rose"] .order-btn {
+  border-radius: 999px;
+  font-weight: 600;
+  text-transform: none;
+  font-size: 0.82rem;
+}
+
+[data-theme="dark-rose"] .order-btn.is-active {
+  background: rgba(244, 114, 182, 0.25);
+  border-color: rgba(244, 114, 182, 0.55);
+  color: #fbcfe8;
+}
+
+[data-theme="dark-rose"] .search-input {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+}
+
+[data-theme="dark-rose"] .search-input::placeholder {
+  color: var(--text-muted);
+}
+
+[data-theme="dark-rose"] .search-input:focus {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(244, 114, 182, 0.55);
+}
+
+[data-theme="dark-rose"] .search-btn {
+  border-radius: 14px;
+  background: #ec4899;
+  color: #ffffff;
+  border: 0;
+  font-weight: 700;
+  text-transform: none;
+}
+
+[data-theme="dark-rose"] .search-btn:hover {
+  background: #f472b6;
+}
+
+[data-theme="dark-rose"] .tab-btn {
+  border-radius: 12px;
+  font-weight: 600;
+  text-transform: none;
+  font-size: 0.8rem;
+}
+
+[data-theme="dark-rose"] .tab-btn.is-active {
+  background: rgba(244, 114, 182, 0.25);
+  border-color: rgba(244, 114, 182, 0.55);
+  color: #ffffff;
+}
+
+[data-theme="dark-rose"] .toolbar-btn {
+  border-radius: 14px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+[data-theme="dark-rose"] .chip-btn {
+  border-radius: 999px;
+  font-weight: 600;
+  text-transform: none;
+  box-shadow: none;
+}
+
+[data-theme="dark-rose"] .chip-btn.is-active {
+  background: #ec4899;
+  color: #ffffff;
+  border-color: transparent;
+}
+
+[data-theme="dark-rose"] .playlist {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 6px;
+  gap: 4px;
+  backdrop-filter: blur(14px);
+}
+
+[data-theme="dark-rose"] .playlist-row {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+[data-theme="dark-rose"] .playlist-row.is-active {
+  background: rgba(244, 114, 182, 0.18);
+}
+
+[data-theme="dark-rose"] .track-row-title {
+  font-weight: 600;
+}
+
+[data-theme="dark-rose"] .eq-bars {
+  color: #f472b6;
+}
+
+[data-theme="dark-rose"] .playlist-fav-btn {
+  background: transparent;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+[data-theme="dark-rose"] .playlist-fav-btn.is-fav {
+  background: transparent;
+  color: #f472b6;
+}
+
+[data-theme="dark-rose"] .playlist-fav-btn.is-fav svg {
+  fill: #f472b6;
+}
+
+[data-theme="dark-rose"] .cache-badge {
+  border-radius: 999px;
+  border-color: var(--border-color);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fdf2f8;
+}
+
+[data-theme="dark-rose"] .cache-badge.is-saved {
+  background: rgba(244, 114, 182, 0.28);
+  color: #fbcfe8;
+}
+
+[data-theme="dark-rose"] .cache-badge.is-live {
+  background: #ec4899;
+  color: #ffffff;
+}
+
+[data-theme="dark-rose"] .list-message {
+  border-radius: 14px;
+  border-style: solid;
+}
+
+[data-theme="dark-rose"] .modal-backdrop {
+  background: rgba(10, 4, 9, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+[data-theme="dark-rose"] .modal-card {
+  background: #1f0e19;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 182, 222, 0.2);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="dark-rose"] .modal-title {
+  font-weight: 700;
+  text-transform: none;
+  font-size: 1.1rem;
+}
+
+[data-theme="dark-rose"] .modal-close-btn,
+[data-theme="dark-rose"] .modal-input,
+[data-theme="dark-rose"] .modal-primary-btn,
+[data-theme="dark-rose"] .modal-secondary-btn,
+[data-theme="dark-rose"] .theme-option,
+[data-theme="dark-rose"] .whatsapp-btn,
+[data-theme="dark-rose"] .admin-status-box,
+[data-theme="dark-rose"] .admin-upload-status,
+[data-theme="dark-rose"] .admin-file-item {
+  border-radius: 12px;
+}
+
+[data-theme="dark-rose"] .modal-primary-btn {
+  background: #ec4899;
+  color: #ffffff;
+  border: 0;
+  font-weight: 700;
+  text-transform: none;
+}
+
+[data-theme="dark-rose"] .whatsapp-btn {
+  background: #22c55e;
+  color: #ffffff;
+  border: 0;
+  font-weight: 700;
+  text-transform: none;
+}
+
+[data-theme="dark-rose"] .theme-option.is-active {
+  background: rgba(244, 114, 182, 0.22);
+  border-color: #f472b6;
+}
+
+[data-theme="dark-rose"] .theme-swatch {
+  border-radius: 8px;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="dark-rose"] .admin-status-box {
+  background: rgba(244, 114, 182, 0.16);
+  color: #fbcfe8;
+}
+
+[data-theme="dark-rose"] .admin-file-del {
+  border-radius: 8px;
+  border: 0;
+  background: rgba(239, 68, 68, 0.25);
+  color: #fecaca;
+}
+
 /* Планшеты и компьютеры */
 @media (min-width: 720px) {
   .app-shell {
@@ -950,6 +1452,11 @@ body {
   .cover-frame {
     width: 148px;
     height: 148px;
+  }
+
+  [data-theme="dark-rose"] .cover-frame {
+    width: 248px;
+    height: 248px;
   }
 
   .track-title {

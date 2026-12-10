@@ -15,6 +15,7 @@
   const FAVORITES_KEY = 'web_player_favorites_v2';
   const USER_TRACKS_KEY = 'web_player_user_tracks_v1';
   const ORDER_MODE_KEY = 'web_player_order_mode_v1';
+  const THEME_KEY = 'web_player_theme_v1';
   const IDB_NAME = 'web_player_offline_db';
   const IDB_STORE = 'audio_blobs';
 
@@ -90,6 +91,13 @@
   const listMessageEl = document.getElementById('list-message');
   const playlistEl = document.getElementById('playlist');
 
+  // Элементы Настроек и тем
+  const themeColorMeta = document.getElementById('theme-color-meta');
+  const settingsMenuBtn = document.getElementById('settings-menu-btn');
+  const settingsModal = document.getElementById('settings-modal');
+  const settingsCloseBtn = document.getElementById('settings-close-btn');
+  const themeOptionBtns = Array.from(document.querySelectorAll('[data-theme-choice]'));
+
   // Элементы Admin
   const adminMenuBtn = document.getElementById('admin-menu-btn');
   const adminModal = document.getElementById('admin-modal');
@@ -151,6 +159,39 @@
     try {
       localStorage.setItem(key, JSON.stringify(arr));
     } catch (_) {}
+  }
+
+  function loadTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      return saved === 'dark-rose' ? 'dark-rose' : 'neobrutal';
+    } catch (_) {
+      return 'neobrutal';
+    }
+  }
+
+  function applyTheme(themeName) {
+    const valid = themeName === 'dark-rose' ? 'dark-rose' : 'neobrutal';
+    document.documentElement.setAttribute('data-theme', valid);
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', valid === 'dark-rose' ? '#1a0a14' : '#FAF8F0');
+    }
+    try {
+      localStorage.setItem(THEME_KEY, valid);
+    } catch (_) {}
+    themeOptionBtns.forEach((btn) => {
+      const active = btn.dataset.themeChoice === valid;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function openSettingsModal() {
+    settingsModal.classList.remove('hidden');
+  }
+
+  function closeSettingsModal() {
+    settingsModal.classList.add('hidden');
   }
 
   function loadOrderMode() {
@@ -1253,6 +1294,18 @@
     });
   });
 
+  // События Настроек
+  settingsMenuBtn.addEventListener('click', openSettingsModal);
+  settingsCloseBtn.addEventListener('click', closeSettingsModal);
+  settingsModal.addEventListener('click', (e) => {
+    if (e.target === settingsModal) closeSettingsModal();
+  });
+  themeOptionBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyTheme(btn.dataset.themeChoice);
+    });
+  });
+
   // События Admin
   adminMenuBtn.addEventListener('click', openAdminModal);
   adminCloseBtn.addEventListener('click', closeAdminModal);
@@ -1446,6 +1499,7 @@
   }
 
   async function init() {
+    applyTheme(loadTheme());
     setupMediaSessionHandlers();
     updateOrderModeUI();
     const keys = await idbListKeys();
