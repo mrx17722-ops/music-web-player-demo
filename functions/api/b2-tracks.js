@@ -1,3 +1,5 @@
+import { isAdminRequest } from './admin-auth.js';
+
 const AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|flac|aac)$/i;
 let cachedAuth = null;
 const AUTH_TTL_MS = 12 * 60 * 60 * 1000;
@@ -35,7 +37,18 @@ function parseTrackName(fileName) {
 }
 
 export async function onRequestGet(context) {
-  const { env } = context;
+  const { request, env } = context;
+  const authed = await isAdminRequest(request, env);
+  if (!authed) {
+    return Response.json(
+      { configured: false, restricted: true, tracks: [] },
+      {
+        status: 401,
+        headers: { 'Cache-Control': 'no-store' },
+      }
+    );
+  }
+
   if (!env.B2_KEY_ID || !env.B2_APP_KEY || !env.B2_BUCKET_ID || !env.B2_BUCKET_NAME) {
     return Response.json({
       configured: false,

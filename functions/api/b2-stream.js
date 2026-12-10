@@ -1,3 +1,5 @@
+import { isAdminRequest } from './admin-auth.js';
+
 let cachedAuth = null;
 const AUTH_TTL_MS = 12 * 60 * 60 * 1000; // 12 часов (токен B2 живёт 24 часа)
 
@@ -28,6 +30,14 @@ export async function onRequest(context) {
   const { request, env } = context;
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method Not Allowed', { status: 405 });
+  }
+
+  const authed = await isAdminRequest(request, env);
+  if (!authed) {
+    return new Response('Unauthorized', {
+      status: 401,
+      headers: { 'Cache-Control': 'no-store' },
+    });
   }
 
   if (!env.B2_KEY_ID || !env.B2_APP_KEY || !env.B2_BUCKET_NAME) {
@@ -61,8 +71,7 @@ export async function onRequest(context) {
         const headers = new Headers();
         headers.set('Content-Type', hit.headers.get('content-type') || 'audio/mpeg');
         headers.set('Accept-Ranges', 'bytes');
-        headers.set('Access-Control-Allow-Origin', '*');
-        headers.set('Cache-Control', 'public, max-age=604800');
+        headers.set('Cache-Control', 'private, no-store');
         headers.set('X-B2-Cache', 'HIT');
         const cr = hit.headers.get('x-b2-orig-content-range');
         if (cr) headers.set('Content-Range', cr);
@@ -116,8 +125,7 @@ export async function onRequest(context) {
     if (!headers.has('content-type') || headers.get('content-type') === 'b2/x-auto') {
       headers.set('Content-Type', 'audio/mpeg');
     }
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Cache-Control', 'public, max-age=604800');
+    headers.set('Cache-Control', 'private, no-store');
     headers.set('X-B2-Cache', 'MISS');
 
     if (request.method === 'HEAD') {
